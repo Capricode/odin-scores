@@ -1,5 +1,5 @@
 name: odin_score_keeper
-description: A score keeping app for the Odin card game from Helvetiq
+description: A score keeping app for card games like Odin and Forest Shuffle
 publish_to: "none"
 version: 1.0.0+1
 

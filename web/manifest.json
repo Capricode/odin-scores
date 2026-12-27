@@ -1,11 +1,11 @@
 {
-    "name": "Odin Scores",
-    "short_name": "Odin Scores",
+    "name": "Open Game Scores",
+    "short_name": "Game Scores",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#f5f5f5",
     "theme_color": "#673ab7",
-    "description": "A score keeping app for the Odin card game from Helvetiq",
+    "description": "A score keeping app for card games like Odin and Forest Shuffle",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

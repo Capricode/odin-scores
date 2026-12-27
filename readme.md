@@ -1,4 +1,4 @@
-# Odin Score Keeper
+# Open Game Scores
 
 A Flutter app for tracking scores of card games. Pick the game on the start screen:
 
