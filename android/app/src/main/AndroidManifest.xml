@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Downloads the Forest Shuffle card detector on first use. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Open Game Scores"
         android:name="${applicationName}"

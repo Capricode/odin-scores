@@ -79,13 +79,16 @@ score,scorekeeper,score pad,scoreboard,points,tally,counter,card game,board game
 
 ## App privacy
 
-Data collection: **"No, we do not collect data from this app."** The app has
-no network code on iOS; photos are analysed on the device; names, scores and
+Data collection: **"No, we do not collect data from this app."** The only
+network request is a one-time HTTPS download of the card recognition model
+(a static file from models.apps2.livemotion.ch, which doesn't log requests);
+nothing is sent with it. Photos are analysed on the device; names, scores and
 statistics stay in local storage.
 
 ## Export compliance
 
-The app uses no encryption. `ITSAppUsesNonExemptEncryption = NO` is in
+The app uses no encryption of its own; its only network request (the model
+download) uses standard HTTPS, which is exempt. `ITSAppUsesNonExemptEncryption = NO` is in
 `Info.plist` from build 3 on; for builds 1 and 2 answer "None of the
 algorithms mentioned above".
 
@@ -96,7 +99,7 @@ Sign-in required: **No**.
 Notes:
 
 ```
-Open Game Scores is a score keeper for the card games Odin, Forest Shuffle and Sen, and for games the user sets up. No account or network connection is needed.
+Open Game Scores is a score keeper for the card games Odin, Forest Shuffle and Sen, and for games the user sets up. No account is needed. The only network access is a one-time download of the card recognition model (37 MB) the first time a Forest Shuffle photo is analysed; everything else works offline.
 
 To try it: add two or more players on the start screen, pick a game and tap Start.
 • Odin: tap a player and choose their round score.

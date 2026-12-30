@@ -103,7 +103,7 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
     setState(() {
       _busy = true;
       _error = null;
-      _status = 'Loading the card detector (38 MB, first time only)…';
+      _status = 'Loading the card detector…';
     });
     try {
       await CardDetector.instance.warmUp();
@@ -302,13 +302,30 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                // Shows the download (first use on iOS and Android) instead
+                // of the status while it runs.
+                ValueListenableBuilder(
+                  valueListenable: CardDetector.instance.downloadProgress,
+                  builder: (context, progress, _) => SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, value: progress),
+                  ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(child: Text(_status!, style: const TextStyle(color: Colors.white70))),
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: CardDetector.instance.downloadProgress,
+                    builder: (context, progress, _) => Text(
+                      progress == null
+                          ? _status!
+                          : 'Downloading the card detector '
+                              '(${CardDetector.model.sizeLabel}, first time only)… '
+                              '${(progress * 100).floor()} %',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

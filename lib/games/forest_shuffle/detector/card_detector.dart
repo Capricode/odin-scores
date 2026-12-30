@@ -1,8 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/services.dart';
 
+import 'model_file.dart';
 import 'onnx_model.dart';
 
 /// A card half found on a photo. Coordinates are in 0..1 relative to the
@@ -25,18 +28,21 @@ class Detection {
   });
 }
 
-/// Finds Forest Shuffle cards on a photo with the YOLO model from
-/// ForestDetector (https://github.com/NINI1988/ForestDetector).
+/// Finds Forest Shuffle cards on a photo with an RF-DETR model (Apache-2.0)
+/// fine-tuned on the ForestDetector dataset
+/// (https://github.com/NINI1988/ForestDetector), see `tool/train_detector/`.
 class CardDetector {
-  static const String _modelAsset = 'assets/models/forest_shuffle_cards.onnx';
-  // The labels are stored in the model metadata, which ONNX Runtime Web can't
-  // read, so they are extracted into a text file (one label per line).
+  static final ModelFile model = forestShuffleCardModel;
+  // Class i of the model is line i (one label per line).
   static const String _labelsAsset =
       'assets/models/forest_shuffle_cards.labels.txt';
   static const int _size = 640;
-  static const int _anchors = 8400;
-  static const double _minConfidence = 0.5;
+  // Best balance of wrong and missed cards on the held-out test photos.
+  static const double _minConfidence = 0.35;
   static const double _maxOverlap = 0.7;
+  // ImageNet normalisation the model was trained with.
+  static const _mean = [0.485, 0.456, 0.406];
+  static const _std = [0.229, 0.224, 0.225];
 
   static final CardDetector instance = CardDetector._();
 
@@ -44,7 +50,12 @@ class CardDetector {
 
   Future<(OnnxModel, List<String>)>? _loading;
 
-  /// Loads the model (38 MB) once. Call early to hide the wait.
+  /// 0..1 while the model is being downloaded (first use on iOS and
+  /// Android), otherwise null.
+  final ValueNotifier<double?> downloadProgress = ValueNotifier(null);
+
+  /// Downloads (first time only) and loads the model once. Call early to
+  /// hide the wait.
   Future<void> warmUp() => _load();
 
   Future<(OnnxModel, List<String>)> _load() {
@@ -54,10 +65,14 @@ class CardDetector {
             .split('\n')
             .where((l) => l.isNotEmpty)
             .toList();
-        return (await OnnxModel.load(_modelAsset), labels);
+        final onnx = await OnnxModel.load(model,
+            onProgress: (p) => downloadProgress.value = p);
+        return (onnx, labels);
       } catch (_) {
-        _loading = null; // Allow a retry, e.g. after a network error on web.
+        _loading = null; // Allow a retry, e.g. after a network error.
         rethrow;
+      } finally {
+        downloadProgress.value = null;
       }
     }();
   }
@@ -67,12 +82,12 @@ class CardDetector {
       {int quarterTurns = 0}) async {
     final (model, labels) = await _load();
     final input = await _prepareInput(imageBytes, quarterTurns % 4);
-    final data = await model.run('images', input, const [1, 3, _size, _size]);
-    return _decode(data, labels);
+    final outputs = await model.run('input', input, const [1, 3, _size, _size]);
+    return decode(outputs['dets']!, outputs['labels']!, labels);
   }
 
-  /// Like ForestDetector, stretches the photo to 640x640 (no letterboxing)
-  /// and returns planar RGB in 0..1.
+  /// Stretches the photo to 640x640 (no letterboxing) and returns planar RGB
+  /// in 0..1, normalised with the ImageNet mean and deviation.
   static Future<Float32List> _prepareInput(
       Uint8List bytes, int quarterTurns) async {
     final codec = await ui.instantiateImageCodec(
@@ -98,39 +113,45 @@ class CardDetector {
         };
         final s = (sy * _size + sx) * 4;
         final t = y * _size + x;
-        input[t] = rgba.getUint8(s) / 255;
-        input[plane + t] = rgba.getUint8(s + 1) / 255;
-        input[2 * plane + t] = rgba.getUint8(s + 2) / 255;
+        for (var c = 0; c < 3; c++) {
+          input[c * plane + t] = (rgba.getUint8(s + c) / 255 - _mean[c]) / _std[c];
+        }
       }
     }
     return input;
   }
 
-  /// Output shape is [1, 4 + classes, 8400]: box centre/size in pixels, then
-  /// one score per class.
-  static List<Detection> _decode(Float32List data, List<String> labels) {
-    final classes = data.length ~/ _anchors - 4;
+  /// [boxes] is [1, queries, 4]: box centre and size, relative to the photo.
+  /// [logits] is [1, queries, classes]; class i is [labels][i] (the model has
+  /// one class more than there are labels, which is never a card).
+  static List<Detection> decode(
+      Float32List boxes, Float32List logits, List<String> labels) {
+    final queries = boxes.length ~/ 4;
+    final classes = logits.length ~/ queries;
     final found = <Detection>[];
-    for (var i = 0; i < _anchors; i++) {
+    for (var q = 0; q < queries; q++) {
       var best = 0;
-      var bestScore = 0.0;
-      for (var c = 0; c < classes; c++) {
-        final score = data[(4 + c) * _anchors + i].toDouble();
-        if (score > bestScore) {
-          bestScore = score;
+      var bestLogit = double.negativeInfinity;
+      for (var c = 0; c < labels.length; c++) {
+        final logit = logits[q * classes + c];
+        if (logit > bestLogit) {
+          bestLogit = logit;
           best = c;
         }
       }
-      if (bestScore < _minConfidence) continue;
+      final confidence = 1 / (1 + math.exp(-bestLogit));
+      if (confidence < _minConfidence) continue;
       found.add(Detection(
         label: labels[best],
-        confidence: bestScore,
-        x: data[i] / _size,
-        y: data[_anchors + i] / _size,
-        width: data[2 * _anchors + i] / _size,
-        height: data[3 * _anchors + i] / _size,
+        confidence: confidence,
+        x: boxes[4 * q],
+        y: boxes[4 * q + 1],
+        width: boxes[4 * q + 2],
+        height: boxes[4 * q + 3],
       ));
     }
+    // DETR models rarely put two queries on one card, but when they do the
+    // forest would get the card twice.
     return nonMaxSuppression(found);
   }
 

@@ -1,6 +1,8 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'model_file.dart';
+
 // The flutter_onnxruntime web plugin copies tensors element by element
 // through Dart lists (millions of boxed numbers for this model), which gets
 // the tab killed on iPhones. These bindings hand typed arrays to ONNX Runtime
@@ -31,28 +33,35 @@ class OnnxModel {
 
   OnnxModel._(this._session);
 
-  /// Flutter web serves the asset with key `k` at `assets/k`.
-  static Future<OnnxModel> load(String assetKey) async {
+  /// ONNX Runtime Web fetches [model] itself; the models server allows it
+  /// (CORS) and lets the browser cache it for a year. [onProgress] isn't
+  /// called on the web.
+  static Future<OnnxModel> load(ModelFile model,
+      {void Function(double progress)? onProgress}) async {
     final options = {
       'executionProviders': ['wasm'],
       // Lower peak memory; iOS kills tabs that use too much.
       'enableCpuMemArena': false,
       'enableMemPattern': false,
     }.jsify()!;
-    return OnnxModel._(await _createSession('assets/$assetKey'.toJS, options).toDart);
+    return OnnxModel._(await _createSession(model.url.toString().toJS, options).toDart);
   }
 
-  /// Runs the model with one float32 input and returns its first output.
-  Future<Float32List> run(String inputName, Float32List input, List<int> shape) async {
+  /// Runs the model with one float32 input and returns its outputs by name.
+  Future<Map<String, Float32List>> run(
+      String inputName, Float32List input, List<int> shape) async {
     final tensor = _Tensor('float32'.toJS, input.toJS, [for (final d in shape) d.toJS].toJS);
     final feeds = JSObject()..[inputName.toJS] = tensor;
     try {
       final outputs = await _session.run(feeds).toDart;
-      final output = outputs[_session.outputNames.toDart.first]! as _Tensor;
-      // Copy out of the tensor so it can be released right away.
-      final data = Float32List.fromList(output.data.toDart);
-      output.dispose();
-      return data;
+      final result = <String, Float32List>{};
+      for (final name in _session.outputNames.toDart) {
+        final output = outputs[name]! as _Tensor;
+        // Copy out of the tensor so it can be released right away.
+        result[name.toDart] = Float32List.fromList(output.data.toDart);
+        output.dispose();
+      }
+      return result;
     } finally {
       tensor.dispose();
     }

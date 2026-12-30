@@ -9,9 +9,9 @@ A Flutter app for tracking scores of card games. Pick the game on the start scre
 
 ### Forest Shuffle card detection
 
-The detector and the scoring rules come from [ForestDetector](https://github.com/NINI1988/ForestDetector) (MIT), which uses the card rules of [glaures/forestshuffle](https://github.com/glaures/forestshuffle) (Apache 2.0). Both were translated to Dart in `lib/games/forest_shuffle/engine/` (see `THIRD_PARTY_NOTICES.md` there). The YOLO model (`assets/models/forest_shuffle_cards.onnx`, 38 MB) runs on the device with [flutter_onnxruntime](https://pub.dev/packages/flutter_onnxruntime). On the web, ONNX Runtime Web (CPU-only build) is loaded from jsDelivr in `web/index.html` and called directly through `dart:js_interop` (`detector/onnx_model_web.dart`), because the plugin's web implementation copies tensors element by element, which made iPhone browsers kill the tab. iOS needs iOS 16 or later.
+The detector and the scoring rules come from [ForestDetector](https://github.com/NINI1988/ForestDetector) (MIT), which uses the card rules of [glaures/forestshuffle](https://github.com/glaures/forestshuffle) (Apache 2.0). Both were translated to Dart in `lib/games/forest_shuffle/engine/` (see `THIRD_PARTY_NOTICES.md` there). The card detector is an [RF-DETR](https://github.com/roboflow/rf-detr) Small model (Apache 2.0) fine-tuned on ForestDetector's dataset and quantized to int8 (37 MB; training, export and evaluation scripts in `tool/train_detector/`). It isn't bundled: the app downloads it on first use from https://models.apps2.livemotion.ch, checks its SHA-256 and keeps it in its cache folder (`detector/model_file.dart` pins the version, `deploy/models/README.md` describes the server). It runs on the device with [flutter_onnxruntime](https://pub.dev/packages/flutter_onnxruntime). On the web, ONNX Runtime Web (CPU-only build) is loaded from jsDelivr in `web/index.html` and called directly through `dart:js_interop` (`detector/onnx_model_web.dart`), because the plugin's web implementation copies tensors element by element, which made iPhone browsers kill the tab. iOS needs iOS 16 or later.
 
-The model's metadata states it is licensed AGPL-3.0, because it was trained with Ultralytics.
+It replaces ForestDetector's YOLO11 model, which is licensed AGPL-3.0 because it was trained with Ultralytics.
 
 ## Odin features
 

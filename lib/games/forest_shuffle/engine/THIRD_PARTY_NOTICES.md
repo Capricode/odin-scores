@@ -68,6 +68,31 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
+## RF-DETR and the ForestDetector dataset
+
+The card detector the app downloads (`detector/model_file.dart`) is
+[RF-DETR](https://github.com/roboflow/rf-detr) Small (code and pretrained
+weights licensed under the Apache License, Version 2.0; copyright 2025
+Roboflow, with parts copyright Baidu, Facebook, Microsoft, SenseTime, Meta and
+the HuggingFace team), fine-tuned on version 16 of NINI1988's dataset
+[forestshuffle/forestdetector](https://universe.roboflow.com/forestshuffle/forestdetector)
+(MIT, see the ForestDetector licence above; used with NINI1988's permission)
+and quantized to int8. The training scripts are in `tool/train_detector/`.
+
+```
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
 ## V8
 
 https://chromium.googlesource.com/v8/v8 (`third_party/v8/builtins/array-sort.tq`)

@@ -17,7 +17,7 @@
 <body>
 <main>
 <h1>Privacy policy</h1>
-<p class="meta">Open Game Scores · last updated 29 December 2026</p>
+<p class="meta">Open Game Scores · last updated 30 December 2026</p>
 
 <p>Open Game Scores is a score keeper for card and board games. It is published by Livemotion GmbH, Switzerland. The short version: the app collects no data about you, and nothing you enter leaves your device.</p>
 
@@ -31,11 +31,14 @@
 <h2>Camera and photos</h2>
 <p>For Forest Shuffle you can take or choose a photo of a forest. The photo is analysed on your device to recognise the cards. It is not uploaded, and the app does not keep a copy of it. The app only accesses the camera or your photo library when you tap “Take photo” or “Choose photo”.</p>
 
+<h2>Card recognition model</h2>
+<p>The first time you recognise a Forest Shuffle forest, the app downloads the card recognition model (37 MB) from models.apps2.livemotion.ch, a server run by Livemotion. Like any web server it sees standard request data (such as your IP address) to deliver the file; it does not log these requests, and it never receives your photos, names or scores. After that the model is kept on your device; the app downloads it again only if your device clears the app's cache or a new version of the app needs a new model.</p>
+
 <h2>No tracking</h2>
 <p>The app contains no advertising, no analytics and no tracking, and it does not share data with third parties.</p>
 
 <h2>Web version</h2>
-<p>The web version at open-game-scores.apps2.livemotion.ch is hosted on a server run by Livemotion, which processes standard request data (such as your IP address) to deliver the site. For card recognition it loads the ONNX Runtime library from the jsDelivr CDN. Neither receives your photos or scores.</p>
+<p>The web version at open-game-scores.apps2.livemotion.ch is hosted on a server run by Livemotion, which processes standard request data (such as your IP address) to deliver the site. For card recognition it loads the ONNX Runtime library from the jsDelivr CDN and the card recognition model from models.apps2.livemotion.ch (see above). None of them receives your photos or scores.</p>
 
 <h2>Export</h2>
 <p>If you use “Export” on the Statistics screen, your statistics are copied to the clipboard. What happens with them afterwards is up to you.</p>
