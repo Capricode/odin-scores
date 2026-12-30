@@ -7,8 +7,8 @@ import '../../screens/stats_screen.dart';
 import '../../stats/game_record.dart';
 import '../../stats/stats_calculator.dart';
 import '../../stats/stats_storage.dart';
-import '../../utils/avatar_text.dart';
 import '../../utils/game_state_storage.dart';
+import '../../widgets/game_ui.dart';
 import '../game_type.dart';
 import 'card_names.dart';
 import 'engine/forest_shuffle_engine.dart';
@@ -221,97 +221,63 @@ class _ForestShuffleScreenState extends State<ForestShuffleScreen> {
     required String title,
     required String message,
     required String confirmLabel,
-  }) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text(title, style: const TextStyle(color: Colors.white)),
-        content: Text(message, style: const TextStyle(color: Colors.white70)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            style: TextButton.styleFrom(foregroundColor: Colors.white70),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(confirmLabel),
-          ),
-        ],
-      ),
-    );
-  }
+  }) =>
+      confirmAction(context, title: title, message: message, confirmLabel: confirmLabel);
 
   // ----------------------------------------------------------------- build
 
   AppBar _buildAppBar() {
-    return AppBar(
-      toolbarHeight: 44,
-      title: Text(
-        finished ? 'Game over' : 'Forest Shuffle',
-        style: const TextStyle(color: Colors.white, fontSize: 18),
-      ),
-      centerTitle: true,
-      backgroundColor: Colors.grey[900],
-      iconTheme: const IconThemeData(color: Colors.white),
-      actions: [
-        PopupMenuButton<String>(
-          tooltip: 'More',
-          color: Colors.grey[850],
-          onSelected: (value) {
-            if (value == 'new') _newGame();
-            if (value == 'players') _changePlayers();
-            if (value == 'stats') _openStats();
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'new', child: Text('New game · same players')),
-            PopupMenuItem(value: 'players', child: Text('New game · new players')),
-            PopupMenuItem(value: 'stats', child: Text('Statistics')),
-          ],
-        ),
+    final entered = players.where((p) => forests.containsKey(p.id)).length;
+    return gameAppBar(
+      title: 'Forest Shuffle',
+      status: finished ? 'Game over' : '$entered/${players.length} forests entered',
+      actions: [GameMenu(onNewGame: _newGame, onNewPlayers: _changePlayers, onStats: _openStats)],
+    );
+  }
+
+  Widget _buildResults(Map<String, ForestScore> scores, Set<String> winnerIds) {
+    final seats = [for (var i = 0; i < players.length; i++) i]
+      ..sort((a, b) => scores[players[b].id]!.total.compareTo(scores[players[a].id]!.total));
+    final totals = [for (final i in seats) scores[players[i].id]!.total];
+    final ranks = ranksOf(totals, lowestWins: false);
+    return GameResults(
+      players: players,
+      onTap: (e) => _showBreakdown(players[e.seat], scores[players[e.seat].id]!),
+      entries: [
+        for (var k = 0; k < seats.length; k++)
+          () {
+            final score = scores[players[seats[k]].id]!;
+            return ResultEntry(
+              seat: seats[k],
+              total: totals[k],
+              rank: ranks[k],
+              winner: winnerIds.contains(players[seats[k]].id),
+              detail: '🌳 ${score.trees}  🐦 ${score.top}  🍄 ${score.bottom}  🦊 ${score.side}  🕳️ ${score.cave}',
+            );
+          }(),
       ],
     );
   }
 
-  Widget _buildPlayerCard(int index, Map<String, ForestScore> scores, Set<String> winnerIds) {
+  Widget _buildPlayerCard(int index) {
     final player = players[index];
     final entry = forests[player.id];
-    final score = scores[player.id]!;
-    final isWinner = finished && winnerIds.contains(player.id);
     final streak = streaks[nameKey(player.name)] ?? 0;
 
-    final String subtitle;
-    if (entry == null) {
-      subtitle = 'Tap to scan the forest';
-    } else if (finished) {
-      subtitle = '🌳 ${score.trees}  🐦 ${score.top}  🍄 ${score.bottom}  🦊 ${score.side}  🕳️ ${score.cave}';
-    } else {
-      subtitle = '${entry.cards.length} cards · ${entry.caveCount} in the cave';
-    }
+    final subtitle = entry == null
+        ? 'Tap to scan the forest'
+        : '${entry.cards.length} cards · ${entry.caveCount} in the cave';
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      color: isWinner ? Colors.green.shade900 : Colors.grey[900],
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => finished ? _showBreakdown(player, score) : _editForest(player),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        onTap: () => _editForest(player),
+        child: Container(
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: entry == null ? Colors.grey[700] : Colors.green.shade700,
-                child: Text(
-                  buildAvatarText(players, index),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-              ),
+              PlayerAvatar(players: players, seat: index, radius: 22),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -319,11 +285,7 @@ class _ForestShuffleScreenState extends State<ForestShuffleScreen> {
                   children: [
                     Text(
                       '${player.name}${streak >= 2 ? '  🔥$streak' : ''}',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: isWinner ? Colors.amber : Colors.white,
-                      ),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
@@ -336,18 +298,8 @@ class _ForestShuffleScreenState extends State<ForestShuffleScreen> {
                   ],
                 ),
               ),
-              if (isWinner)
-                const Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: Icon(Icons.emoji_events, color: Colors.amber, size: 28),
-                ),
               // Scores stay hidden until the game is finished.
-              if (finished)
-                Text(
-                  '${score.total}',
-                  style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white),
-                )
-              else if (entry != null)
+              if (entry != null)
                 const Icon(Icons.check_circle, color: Colors.lightGreen, size: 32)
               else
                 const Icon(Icons.photo_camera, color: Colors.white54),
@@ -425,90 +377,23 @@ class _ForestShuffleScreenState extends State<ForestShuffleScreen> {
     );
   }
 
-  Widget _buildWinnerBanner(List<Player> winners, int total) {
-    final names = winners.map((w) => w.name).join(' & ');
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: Colors.green.shade900,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.emoji_events, size: 28, color: Colors.amber),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              '$names ${winners.length > 1 ? 'win' : 'wins'}! · $total',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildFooter() {
     if (finished) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          children: [
-            IconButton(
-              onPressed: _openStats,
-              icon: const Icon(Icons.bar_chart, color: Colors.white),
-              tooltip: 'Statistics',
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _changePlayers,
-                icon: const Icon(Icons.add),
-                label: const Text('New game'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white38),
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-                            child: ElevatedButton.icon(
-                onPressed: _newGame,
-                icon: const Icon(Icons.replay),
-                label: const Text('Play again'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  backgroundColor: Colors.green.shade700,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
+      return GameOverActions(
+        color: GameType.forestShuffle.color,
+        onStats: _openStats,
+        onNewPlayers: _changePlayers,
+        onPlayAgain: _newGame,
       );
     }
-
     final entered = players.where((p) => forests.containsKey(p.id)).length;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: SizedBox(
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: _allEntered ? _finish : null,
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            backgroundColor: _allEntered ? Colors.green.shade700 : null,
-            foregroundColor: _allEntered ? Colors.white : null,
-          ),
-          child: Text(
-            _allEntered ? 'Finish game' : 'Enter every forest to finish ($entered/${players.length})',
-            style: const TextStyle(fontSize: 16),
-          ),
-        ),
+    return GameActionBar(children: [
+      PrimaryActionButton(
+        label: _allEntered ? 'Finish game' : 'Enter every forest to finish ($entered/${players.length})',
+        onPressed: _allEntered ? _finish : null,
+        color: GameType.forestShuffle.color,
       ),
-    );
+    ]);
   }
 
   @override
@@ -520,40 +405,24 @@ class _ForestShuffleScreenState extends State<ForestShuffleScreen> {
     return Stack(
       children: [
         Scaffold(
-          backgroundColor: Colors.black,
           appBar: _buildAppBar(),
-          body: Column(
-            children: [
-              if (winners.isNotEmpty) _buildWinnerBanner(winners, scores[winners.first.id]!.total),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(top: 4),
-                  children: [
-                    for (var i = 0; i < players.length; i++) _buildPlayerCard(i, scores, winnerIds),
-                    if (!finished)
-                      const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Text(
-                          'At the end of the game, tap each player and take a photo of their forest. '
-                          'The points stay secret until you tap "Finish game".',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white54, fontSize: 13),
+          body: GameBody(
+            child: Column(
+              children: [
+                if (winners.isNotEmpty)
+                  WinnerBanner(names: [for (final w in winners) w.name], total: scores[winners.first.id]!.total),
+                Expanded(
+                  child: finished
+                      ? _buildResults(scores, winnerIds)
+                      : ListView(
+                          children: [
+                            for (var i = 0; i < players.length; i++) _buildPlayerCard(i),
+                          ],
                         ),
-                      ),
-                    if (finished)
-                      const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Text(
-                          'Tap a player to see their points per card or to correct their forest.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white54, fontSize: 13),
-                        ),
-                      ),
-                  ],
                 ),
-              ),
-              _buildFooter(),
-            ],
+                _buildFooter(),
+              ],
+            ),
           ),
         ),
         Align(

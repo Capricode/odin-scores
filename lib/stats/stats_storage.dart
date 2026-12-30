@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../games/custom/custom_game_storage.dart';
 import '../games/game_type.dart';
 import 'game_record.dart';
 
@@ -46,17 +47,20 @@ class StatsStorage {
     await _write(games);
   }
 
-  /// Exports the games of all game types.
+  /// Exports the games of all game types and the custom games themselves.
   static Future<String> exportJson() async {
     final games = await _loadAll();
     return jsonEncode({
-      'version': 2,
+      'version': 3,
+      'customGames': GameType.userGames.map((g) => g.toJson()).toList(),
       'games': games.map((g) => g.toJson()).toList(),
     });
   }
 
-  /// Replaces the stored history of all game types. Version 1 exports only
-  /// contain Odin games. Throws [FormatException] on invalid input.
+  /// Replaces the stored history of all game types. Custom games in the
+  /// export are added, or replace the custom game with the same id; other
+  /// custom games are kept. Version 1 exports only contain Odin games.
+  /// Throws [FormatException] on invalid input.
   static Future<int> importJson(String text) async {
     final Object? decoded;
     try {
@@ -74,6 +78,16 @@ class StatsStorage {
       }
     } catch (_) {
       throw const FormatException('Export data is damaged');
+    }
+    // Nothing is written until the whole export has been read. Records only
+    // store their game's id, so they can be read before its custom game is.
+    final custom = decoded['customGames'];
+    if (custom is List) {
+      final imported = CustomGameStorage.decode(jsonEncode(custom));
+      await CustomGameStorage.replaceAll([
+        ...GameType.userGames.where((g) => !imported.contains(g)),
+        ...imported,
+      ]);
     }
     await _write(games);
     return games.length;

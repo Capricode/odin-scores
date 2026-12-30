@@ -182,11 +182,8 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget build(BuildContext context) {
     final games = _games;
     return Scaffold(
-      backgroundColor: Colors.black,
       appBar: AppBar(
         title: Text('${_game.name} statistics', style: const TextStyle(color: Colors.white)),
-        backgroundColor: Colors.grey[900],
-        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: games == null
           ? const Center(child: CircularProgressIndicator())

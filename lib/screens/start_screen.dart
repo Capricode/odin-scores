@@ -6,7 +6,7 @@ import '../models/player.dart';
 import 'stats_screen.dart';
 import '../utils/last_game_storage.dart';
 import '../utils/name_storage.dart';
-import '../utils/avatar_text.dart';
+import '../widgets/game_ui.dart';
 
 class StartScreen extends StatefulWidget {
   final List<Player>? initialPlayers;
@@ -153,7 +153,7 @@ class _StartScreenState extends State<StartScreen> {
         return AlertDialog(
           backgroundColor: Colors.grey[900],
           title: const Text(
-            'Edit Player Name',
+            'Edit name',
             style: TextStyle(color: Colors.white),
           ),
           content: TextField(
@@ -161,7 +161,7 @@ class _StartScreenState extends State<StartScreen> {
             autofocus: true,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'Player Name',
+              hintText: 'Player name',
               hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
               filled: true,
               fillColor: Colors.grey[800],
@@ -239,7 +239,6 @@ class _StartScreenState extends State<StartScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -263,7 +262,7 @@ class _StartScreenState extends State<StartScreen> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    'Add New Player',
+                    'Add players',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 28,
@@ -272,7 +271,7 @@ class _StartScreenState extends State<StartScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Enter player names to begin',
+                    'Enter the names of everyone playing',
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 16,
@@ -293,7 +292,7 @@ class _StartScreenState extends State<StartScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Player Name',
+                        hintText: 'Player name',
                         hintStyle: TextStyle(
                           color: Colors.white.withValues(alpha: 0.3),
                         ),
@@ -325,13 +324,13 @@ class _StartScreenState extends State<StartScreen> {
                           child: ElevatedButton.icon(
                             onPressed: _nameController.text.isEmpty ? null : _addPlayer,
                             icon: const Icon(Icons.person_add),
-                            label: const Text('Add Player'),
+                            label: const Text('Add player'),
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               backgroundColor: Colors.green,
                               foregroundColor: Colors.white,
-                              disabledBackgroundColor: Colors.grey[800],
-                              disabledForegroundColor: Colors.grey[600],
+                              disabledBackgroundColor: Colors.grey[850],
+                              disabledForegroundColor: Colors.white60,
                             ),
                           ),
                         ),
@@ -401,13 +400,7 @@ class _StartScreenState extends State<StartScreen> {
                             itemBuilder: (context, index) {
                               final player = _players[index];
                               return ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: Colors.deepPurple,
-                                  child: Text(
-                                    buildAvatarText(_players, index),
-                                    style: const TextStyle(color: Colors.white),
-                                  ),
-                                ),
+                                leading: PlayerAvatar(players: _players, seat: index),
                                 title: Text(
                                   player.name,
                                   style: const TextStyle(color: Colors.white),
@@ -445,9 +438,9 @@ class _StartScreenState extends State<StartScreen> {
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 20),
                             backgroundColor: _canStart ? _game.color : Colors.grey[800],
-                            foregroundColor: _canStart ? Colors.white : Colors.grey[600],
-                            disabledBackgroundColor: Colors.grey[800],
-                            disabledForegroundColor: Colors.grey[600],
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: Colors.grey[850],
+                            disabledForegroundColor: Colors.white60,
                           ),
                           child: Text(
                             _canStart ? 'Start ${_game.name}' : _startHint,

@@ -96,7 +96,7 @@ class StatsCalculator {
           if (identical(a, b)) continue;
           final kb = nameKey(b.name);
           shared.putIfAbsent(ka, () => {}).update(kb, (v) => v + 1, ifAbsent: () => 1);
-          if (game.game.beats(b.total, a.total)) {
+          if (game.ranksAbove(b, a)) {
             lost.putIfAbsent(ka, () => {}).update(kb, (v) => v + 1, ifAbsent: () => 1);
           }
         }

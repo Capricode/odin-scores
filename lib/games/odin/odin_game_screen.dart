@@ -6,8 +6,8 @@ import '../../screens/stats_screen.dart';
 import '../../stats/game_record.dart';
 import '../../stats/stats_calculator.dart';
 import '../../stats/stats_storage.dart';
-import '../../utils/avatar_text.dart';
 import '../../utils/game_state_storage.dart';
+import '../../widgets/game_ui.dart';
 import '../game_type.dart';
 import 'odin_saved_game.dart';
 import 'odin_stats.dart';
@@ -63,28 +63,6 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
   // Set when leaving for the start screen, so the game is no longer resumed.
   bool _discarded = false;
   Map<String, int> streaks = {};
-
-  // Predefined vibrant colors for player avatars
-  final List<Color> _avatarColors = [
-    Colors.deepPurple,
-    Colors.blue,
-    Colors.green,
-    Colors.orange,
-    Colors.pink,
-    Colors.teal,
-    Colors.indigo,
-    Colors.cyan,
-    Colors.lime,
-    Colors.purple,
-  ];
-
-  Color _getPlayerColor(int playerIndex) {
-    return _avatarColors[playerIndex % _avatarColors.length];
-  }
-
-  String _getPlayerAvatarText(int playerIndex) {
-    return buildAvatarText(players, playerIndex);
-  }
 
   @override
   void initState() {
@@ -213,10 +191,6 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
     bool wasEnded = gameEnded;
     gameEnded = players.any((player) => player.totalScore >= _winScoreLimit);
 
-    if (gameEnded) {
-      _sortPlayersByScore();
-    }
-
     // Trigger celebration and save stats when game just ended
     if (!wasEnded && gameEnded) {
       final record = _buildRecord();
@@ -236,8 +210,7 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
   }
 
   GameRecord _buildRecord() {
-    PlayerResult toResult(Player p, bool dnf) =>
-        PlayerResult(name: p.name, scores: List.of(p.scores), dnf: dnf);
+    PlayerResult toResult(Player p, bool dnf) => PlayerResult(name: p.name, scores: List.of(p.scores), dnf: dnf);
     return GameRecord(
       game: GameType.odin,
       playedAt: DateTime.now(),
@@ -255,16 +228,16 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
     return players.where((p) => p.totalScore == best).toList();
   }
 
-  void _sortPlayersByScore() {
-    players.sort((a, b) {
-      final scoreCompare = a.totalScore.compareTo(b.totalScore);
-      if (scoreCompare != 0) return scoreCompare;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  /// Seats ordered by score, lowest first, then by name. The players keep
+  /// their seats (and colours) for the next game.
+  List<int> get _seatsByScore => List.generate(players.length, (i) => i)
+    ..sort((a, b) {
+      final byScore = players[a].totalScore.compareTo(players[b].totalScore);
+      if (byScore != 0) return byScore;
+      return players[a].name.toLowerCase().compareTo(players[b].name.toLowerCase());
     });
-  }
 
-  bool get _hasProgress =>
-      !gameEnded && (currentRound > 1 || currentRoundScores.values.any((s) => s != null));
+  bool get _hasProgress => !gameEnded && (currentRound > 1 || currentRoundScores.values.any((s) => s != null));
 
   Future<void> _newGame() async {
     if (_hasProgress) {
@@ -277,10 +250,7 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
     }
     if (!mounted) return;
     setState(() {
-      players = players
-          .where((p) => !leavingIds.contains(p.id))
-          .map((player) => player.resetScores())
-          .toList();
+      players = players.where((p) => !leavingIds.contains(p.id)).map((player) => player.resetScores()).toList();
       leftPlayers = [];
       leavingIds.clear();
       currentRoundScores = {for (var p in players) p.id: null};
@@ -318,39 +288,6 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
     );
   }
 
-  Future<void> _showNewGameSheet() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.grey[900],
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.replay, color: Colors.white),
-              title: const Text('New game · same players',
-                  style: TextStyle(color: Colors.white)),
-              subtitle: const Text('Scores reset, same names. Start player rotates.',
-                  style: TextStyle(color: Colors.white70)),
-              onTap: () => Navigator.pop(context, 'same'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.group_add, color: Colors.white),
-              title: const Text('New game · new players',
-                  style: TextStyle(color: Colors.white)),
-              subtitle: const Text(
-                  'Back to setup. Current names are prefilled so you can edit them.',
-                  style: TextStyle(color: Colors.white70)),
-              onTap: () => Navigator.pop(context, 'new'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (choice == 'same') _newGame();
-    if (choice == 'new') _changePlayers();
-  }
-
   void _openStats() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const StatsScreen(game: GameType.odin)),
@@ -361,31 +298,8 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
     required String title,
     required String message,
     required String confirmLabel,
-  }) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text(title, style: const TextStyle(color: Colors.white)),
-        content: Text(message, style: const TextStyle(color: Colors.white70)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            style: TextButton.styleFrom(foregroundColor: Colors.white70),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(confirmLabel),
-          ),
-        ],
-      ),
-    );
-  }
+  }) =>
+      confirmAction(context, title: title, message: message, confirmLabel: confirmLabel);
 
   // ------------------------------------------------------- player removal
 
@@ -473,62 +387,31 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
 
     final lastRoundSnapshot = roundHistory.last;
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text(
-          'Undo Round ${lastRoundSnapshot.roundNumber}?',
-          style: const TextStyle(color: Colors.white),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Scores to remove:',
-              style: TextStyle(color: Colors.white70, fontSize: 16),
+    confirmAction(
+      context,
+      title: 'Undo round ${lastRoundSnapshot.roundNumber}?',
+      message: '',
+      confirmLabel: 'Undo round',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final p in players)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Text(
+                '${p.name}: −${lastRoundSnapshot.scores[p.id] ?? 0} '
+                '(${p.totalScore} → ${p.totalScore - (lastRoundSnapshot.scores[p.id] ?? 0)})',
+                style: TextStyle(color: Colors.orange.shade300, fontSize: 15),
+              ),
             ),
-            const SizedBox(height: 8),
-            ...players.map((p) {
-              int lastScore = lastRoundSnapshot.scores[p.id] ?? 0;
-              int newTotal = p.totalScore - lastScore;
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  '• ${p.name}: -$lastScore (${p.totalScore} → $newTotal)',
-                  style: TextStyle(color: Colors.orange.shade300, fontSize: 14),
-                ),
-              );
-            }),
-            const SizedBox(height: 12),
-            const Text(
-              'You can re-enter correct scores for this round.',
-              style: TextStyle(color: Colors.white60, fontSize: 13),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            style: TextButton.styleFrom(foregroundColor: Colors.white70),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _performUndo();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange.shade700,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Undo Round'),
-          ),
+          const SizedBox(height: 10),
+          const Text('You can enter the correct scores for this round again.'),
         ],
       ),
-    );
+    ).then((ok) {
+      if (ok == true) _performUndo();
+    });
   }
 
   void _performUndo() {
@@ -571,9 +454,7 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
         return AlertDialog(
           backgroundColor: Colors.grey[900],
           title: Text(
-            currentScore != null
-                ? 'Edit score for ${player.name}'
-                : 'Score for ${player.name}',
+            currentScore != null ? 'Edit score for ${player.name}' : 'Score for ${player.name}',
             style: const TextStyle(color: Colors.white),
           ),
           content: SizedBox(
@@ -631,7 +512,7 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
               ? Colors.orange.shade700 // Highlight current score
               : Colors.deepPurple,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+          textStyle: Theme.of(context).textTheme.headlineMedium!.copyWith(fontSize: 32, fontWeight: FontWeight.bold),
         ),
         onPressed: () {
           Navigator.pop(context);
@@ -659,7 +540,7 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
               foregroundColor: Colors.white,
               padding: EdgeInsets.zero,
               textStyle:
-                  const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                  Theme.of(context).textTheme.headlineMedium!.copyWith(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             onPressed: () {
               Navigator.pop(context);
@@ -676,354 +557,61 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
 
   AppBar _buildAppBar() {
     final canUndo = !gameEnded && roundHistory.isNotEmpty;
-    return AppBar(
-      toolbarHeight: 44,
-      title: Text(
-        gameEnded ? 'Game over' : 'Round $currentRound',
-        style: const TextStyle(color: Colors.white, fontSize: 18),
-      ),
-      centerTitle: true,
-      backgroundColor: Colors.grey[900],
-      iconTheme: const IconThemeData(color: Colors.white),
+    return gameAppBar(
+      title: 'Odin',
+      status: gameEnded ? 'Game over' : 'Round $currentRound · ends at $_winScoreLimit',
       actions: [
         if (canUndo)
           IconButton(
             icon: const Icon(Icons.undo),
             onPressed: _undoLastRound,
-            tooltip: 'Undo Round ${currentRound - 1}',
+            tooltip: 'Undo round ${currentRound - 1}',
           ),
-        if (players.isNotEmpty)
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: _showNewGameSheet,
-            tooltip: 'New game',
-          ),
-        PopupMenuButton<String>(
-          tooltip: 'More',
-          color: Colors.grey[850],
-          onSelected: (value) {
-            if (value == 'stats') _openStats();
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem(
-              value: 'stats',
-              child: Text('Statistics', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
+        GameMenu(onNewGame: _newGame, onNewPlayers: _changePlayers, onStats: _openStats),
       ],
     );
   }
 
-  Widget _buildWinnerBanner(List<Player> winners) {
-    final names = winners.map((w) => w.name).join(' & ');
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: Colors.green.shade900,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.emoji_events, size: 28, color: Colors.amber),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              '$names ${winners.length > 1 ? 'win' : 'wins'}! · ${winners.first.totalScore}',
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
+  Widget _buildResults() {
+    final seats = _seatsByScore;
+    final totals = [for (final i in seats) players[i].totalScore];
+    final ranks = ranksOf(totals, lowestWins: true);
+    final winnerIds = _getWinners().map((w) => w.id).toSet();
+    return GameResults(
+      players: players,
+      awards: awards,
+      onLongPress: (e) => _onPlayerLongPress(players[e.seat]),
+      entries: [
+        for (var k = 0; k < seats.length; k++)
+          ResultEntry(
+            seat: seats[k],
+            total: totals[k],
+            rank: ranks[k],
+            winner: winnerIds.contains(players[seats[k]].id),
+            overLimit: totals[k] >= _winScoreLimit,
+            leaving: leavingIds.contains(players[seats[k]].id),
           ),
-        ],
-      ),
+      ],
     );
   }
 
   Widget _buildPlayerList() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final n = players.length;
-        const minCardHeight = 56.0;
-        final cardHeight = constraints.maxHeight / n;
-
-        // Fits: share the height evenly. Too many players: scroll.
-        if (cardHeight >= minCardHeight) {
-          return Column(
-            children: [
-              for (var i = 0; i < n; i++)
-                Expanded(child: _buildPlayerCard(i, cardHeight)),
-            ],
-          );
-        }
-        return ListView.builder(
-          itemCount: n,
-          itemExtent: 72,
-          itemBuilder: (context, i) => _buildPlayerCard(i, 72),
-        );
-      },
-    );
+    return ScoreCardList(count: players.length, itemBuilder: (context, i, height) => _buildPlayerCard(i, height));
   }
 
-  Widget _buildPlayerCard(int index, double height) {
-    final player = players[index];
-    final winners = _getWinners();
-    final isWinner = gameEnded && winners.any((w) => w.id == player.id);
-    final isLeaving = leavingIds.contains(player.id);
-    final isOver15 = player.totalScore >= _winScoreLimit;
-    final currentScore = currentRoundScores[player.id];
-    final hasCurrentScore = currentScore != null;
-    final streak = streaks[nameKey(player.name)] ?? 0;
-
-    final scoreSize = (height * 0.55).clamp(32.0, 56.0);
-    final avatarRadius = ((height - 16) / 2).clamp(16.0, 30.0);
-
-    final Color cardColor = isLeaving
-        ? Colors.grey[850]!
-        : isWinner
-            ? Colors.green.shade900
-            : isOver15
-                ? Colors.red.shade900
-                : Colors.grey[900]!;
-
-    final Widget content;
-    if (gameEnded) {
-      content = Row(
-        children: [
-          Expanded(
-            child: Text(
-              player.name,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: isLeaving
-                    ? Colors.white38
-                    : isWinner
-                        ? Colors.amber
-                        : Colors.white,
-                decoration: isLeaving ? TextDecoration.lineThrough : null,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (isLeaving)
-            const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Text('leaving', style: TextStyle(color: Colors.white38, fontSize: 14)),
-            ),
-          if (isWinner && !isLeaving)
-            const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Icon(Icons.emoji_events, color: Colors.amber, size: 28),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Text(
-              '${player.totalScore}',
-              style: TextStyle(
-                fontSize: scoreSize,
-                fontWeight: FontWeight.bold,
-                color: isLeaving ? Colors.white38 : Colors.white,
-              ),
-            ),
-          ),
-        ],
-      );
-    } else {
-      final avatarText = _getPlayerAvatarText(index);
-      content = Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              CircleAvatar(
-                radius: avatarRadius,
-                backgroundColor: isOver15 ? Colors.red : _getPlayerColor(index),
-                child: Text(
-                  avatarText,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: avatarRadius * (avatarText.length > 1 ? 0.67 : 0.93),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              if (index == startPlayerIndex)
-                Positioned(
-                  top: -4,
-                  right: -4,
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: Colors.yellow.shade700,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.black, width: 2),
-                    ),
-                    child: const Icon(Icons.star, color: Colors.white, size: 13),
-                  ),
-                ),
-              if (streak >= 2)
-                Positioned(
-                  bottom: -4,
-                  right: -6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text('🔥$streak', style: const TextStyle(fontSize: 11, color: Colors.white)),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              player.name,
-              style: const TextStyle(fontSize: 15, color: Colors.white70),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (hasCurrentScore)
-            Text(
-              '+$currentScore',
-              style: TextStyle(
-                fontSize: 20,
-                color: Colors.green.shade300,
-                fontWeight: FontWeight.bold,
-              ),
-            )
-          else
-            Text(
-              currentRound == 1 ? 'tap' : '',
-              style: TextStyle(fontSize: 14, color: Colors.orange.shade300),
-            ),
-          const SizedBox(width: 12),
-          Text(
-            '${player.totalScore}',
-            style: TextStyle(
-              fontSize: scoreSize,
-              fontWeight: FontWeight.bold,
-              color: isOver15 ? Colors.red.shade300 : Colors.white,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      color: cardColor,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: gameEnded ? null : () => _showScoreInput(player),
-        onLongPress: () => _onPlayerLongPress(player),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: content,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAwards() {
-    if (awards.isEmpty) return const SizedBox.shrink();
-    final chipWidth = (MediaQuery.of(context).size.width - 16 - 8) / 2;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final a in awards)
-            Container(
-              width: chipWidth.clamp(140.0, 400.0),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.grey[900],
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                    text: '${a.emoji} ${a.title}\n',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                  TextSpan(text: a.detail, style: const TextStyle(color: Colors.white70)),
-                ]),
-                style: const TextStyle(fontSize: 13),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGameOverFooter() {
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: _openStats,
-            icon: const Icon(Icons.bar_chart, color: Colors.white),
-            tooltip: 'Statistics',
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: _changePlayers,
-              icon: const Icon(Icons.add),
-              label: const Text('New game'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Colors.white38),
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-                        child: ElevatedButton.icon(
-              onPressed: _newGame,
-              icon: const Icon(Icons.replay),
-              label: const Text('Play again'),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                backgroundColor: Colors.deepPurple,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNextRoundButton() {
-    final canProceed = _canProceedToNextRound();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: SizedBox(
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: canProceed ? _nextRound : null,
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            backgroundColor: canProceed ? Theme.of(context).colorScheme.primary : null,
-            foregroundColor: canProceed ? Colors.white : null,
-          ),
-          child: Text(
-            canProceed ? 'Next Round' : 'Enter all scores to continue',
-            style: const TextStyle(fontSize: 16),
-          ),
-        ),
-      ),
+  Widget _buildPlayerCard(int seat, double height) {
+    final player = players[seat];
+    return PlayerScoreCard(
+      players: players,
+      seat: seat,
+      height: height,
+      total: player.totalScore,
+      overLimit: player.totalScore >= _winScoreLimit,
+      startPlayer: seat == startPlayerIndex,
+      streak: streaks[nameKey(player.name)] ?? 0,
+      round: RoundScore(currentRoundScores[player.id]),
+      onTap: () => _showScoreInput(player),
+      onLongPress: () => _onPlayerLongPress(player),
     );
   }
 
@@ -1034,7 +622,6 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
     return Stack(
       children: [
         Scaffold(
-          backgroundColor: Colors.black,
           appBar: _buildAppBar(),
           body: players.isEmpty
               ? const Center(
@@ -1043,16 +630,30 @@ class _OdinGameScreenState extends State<OdinGameScreen> {
                     style: TextStyle(fontSize: 18, color: Colors.grey),
                   ),
                 )
-              : Column(
-                  children: [
-                    if (gameEnded && winners.isNotEmpty) _buildWinnerBanner(winners),
-                    Expanded(child: _buildPlayerList()),
-                    if (gameEnded) ...[
-                      _buildAwards(),
-                      _buildGameOverFooter(),
-                    ] else
-                      _buildNextRoundButton(),
-                  ],
+              : GameBody(
+                  child: Column(
+                    children: [
+                      if (gameEnded && winners.isNotEmpty)
+                        WinnerBanner(names: [for (final w in winners) w.name], total: winners.first.totalScore),
+                      Expanded(child: gameEnded ? _buildResults() : _buildPlayerList()),
+                      if (gameEnded) ...[
+                        GameOverActions(
+                          color: GameType.odin.color,
+                          onStats: _openStats,
+                          onNewPlayers: _changePlayers,
+                          onPlayAgain: _newGame,
+                        ),
+                      ] else ...[
+                        GameActionBar(children: [
+                          PrimaryActionButton(
+                            label: _canProceedToNextRound() ? 'Next round' : 'Enter all scores to continue',
+                            onPressed: _canProceedToNextRound() ? _nextRound : null,
+                            color: GameType.odin.color,
+                          ),
+                        ]),
+                      ],
+                    ],
+                  ),
                 ),
         ),
         // Confetti for regular winners

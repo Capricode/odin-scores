@@ -444,12 +444,9 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
     final score = widget.showScore ? _score : null;
     final bases = _entry.baseIndices;
     return Scaffold(
-      backgroundColor: Colors.black,
       appBar: AppBar(
         toolbarHeight: 44,
         title: Text(widget.playerName, style: const TextStyle(color: Colors.white, fontSize: 18)),
-        backgroundColor: Colors.grey[900],
-        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context, _entry),

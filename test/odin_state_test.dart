@@ -28,7 +28,7 @@ void main() {
       await tester.tap(find.text(score).last);
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Next Round'));
+    await tester.tap(find.text('Next round'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Anna'));
     await tester.pumpAndSettle();
@@ -48,7 +48,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: resumeScreen(session)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Round 2'), findsOneWidget);
+    expect(find.text('Round 2 · ends at 15'), findsOneWidget);
     expect(find.text('+7'), findsOneWidget);
     expect(find.byIcon(Icons.undo), findsOneWidget);
   });

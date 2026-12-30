@@ -4,6 +4,8 @@ A Flutter app for tracking scores of card games. Pick the game on the start scre
 
 - **Odin** (Helvetiq): round-by-round scores, lowest total wins. Details below.
 - **Forest Shuffle**: scored once at the end. Each player takes a photo of their forest; a card detector finds the cards and the app calculates the points. Wrong or missing cards can be fixed by hand, and the cards in the cave are counted with a +/- stepper. Highest total wins (ties share the win). The game is saved after every change, and statistics are kept per game.
+- **Sen** (Nasza Księgarnia): round by round, fewest ravens wins, the game ends when someone reaches 100. Tap ⏰ next to whoever said "Wake up!": with strictly the fewest ravens they score 0, otherwise they get 5 extra (tied for the fewest: no penalty, they keep their ravens; the rulebook leaves this case open). With nobody marked, the round counts as "the draw pile ran out". Undo, a table of all rounds, and awards at the end (Early Bird, Rude Awakening, Nightmare, Comeback). Code in `lib/games/sen/`.
+- **Your own games**: "Create your own game" in the game picker. Score round by round (finish by hand, at a target score or after a number of rounds) or count points per category at the end (categories can be subtracted). A tie for first place is shared, or broken by one category or by one extra number asked of the tied players. Custom games are included in the stats export. They live in `lib/games/custom/`.
 
 ### Forest Shuffle card detection
 

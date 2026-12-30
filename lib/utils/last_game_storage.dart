@@ -8,7 +8,7 @@ class LastGameStorage {
 
   static Future<GameType> load() async {
     final prefs = await SharedPreferences.getInstance();
-    return GameType.fromId(prefs.getString(_key));
+    return GameType.byId(prefs.getString(_key)) ?? GameType.odin;
   }
 
   static Future<void> save(GameType game) async {

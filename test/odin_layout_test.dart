@@ -19,7 +19,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: OdinGameScreen(initialPlayers: players)));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ListView), findsNothing);
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(list.position.maxScrollExtent, 0);
     expect(tester.takeException(), isNull);
 
     // Long-press removes after confirmation.
@@ -50,7 +51,7 @@ void main() {
         await tester.tap(find.text(i == 0 ? '0' : '9').last);
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Next Round'));
+      await tester.tap(find.text('Next round'));
       await tester.pumpAndSettle();
     }
 
