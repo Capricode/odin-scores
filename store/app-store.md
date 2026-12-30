@@ -11,7 +11,7 @@ Values to enter in App Store Connect (app 6852871506, bundle ID
 | Subtitle [30] | Score keeper for card games |
 | Primary category | Entertainment |
 | Secondary category | Utilities |
-| Content rights | Does not contain, show or access third-party content |
+| Content rights | "Yes, it contains third-party content" and "I have the necessary rights" only once the publishers allowed the box images in `assets/boxes/`; open-source code and the RF-DETR model are licensed (see the in-app licences). Without that permission, remove the box images and answer "No" |
 | Age rating | Answer "None" / "No" to every question → 4+ |
 | Price | Free, all territories |
 
@@ -128,3 +128,14 @@ simulator with sample games). Upload in this order:
 - `framed/`: the same screens with a caption above, as an alternative
 
 App icon: taken from the build (`ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png`), nothing to upload.
+
+## Header images
+
+Made with `tool/header_images.py` from the iPhone screenshots, in `headers/`:
+
+- `feature_graphic_1024x500.png`: Google Play feature graphic (required for a Play listing)
+- `social_1200x630.png`: link preview; also `web/social.png`, referenced by the Open Graph tags in `web/index.html`
+
+The App Store has no header image. The app still has Flutter's default icon:
+it needs its own before submission, and then belongs in the header images too.
+
