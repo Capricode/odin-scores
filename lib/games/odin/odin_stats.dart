@@ -40,7 +40,8 @@ class OdinStats {
       final names = zeros.entries
           .where((e) => e.value == maxZeros)
           .map((e) => e.key);
-      result.add(Award('🧊', 'Ice Cold', '${_join(names)}${_times(maxZeros)}'));
+      result.add(Award('🧊', 'Ice Cold', '${_join(names)}${_times(maxZeros)}',
+          'Most rounds with 0 points'));
     }
 
     // Disaster Round: highest single round (7+).
@@ -54,7 +55,8 @@ class OdinStats {
       final names = game.players
           .where((p) => p.scores.contains(worst))
           .map((p) => p.name);
-      result.add(Award('💥', 'Disaster Round', '${_join(names)} ($worst)'));
+      result.add(Award('💥', 'Disaster Round', '${_join(names)} ($worst)',
+          'Highest score in a single round'));
     }
 
     // Comeback: a winner who was alone in last place after round 2 or later.
@@ -75,13 +77,8 @@ class OdinStats {
       }
     }
     if (comebackNames.isNotEmpty) {
-      result.add(Award('🚀', 'Comeback', _join(comebackNames)));
-    }
-
-    // Close Call: finished on exactly 14.
-    final close = game.finishers.where((p) => p.total == 14).map((p) => p.name);
-    if (close.isNotEmpty) {
-      result.add(Award('😬', 'Close Call', _join(close)));
+      result.add(Award('🚀', 'Comeback', _join(comebackNames),
+          'Won after being last'));
     }
 
     return result;

@@ -15,7 +15,7 @@ class SenStats {
     final result = <Award>[];
     final names = {for (final p in game.players) p.id: p.name};
 
-    void most(String emoji, String title, WakeUpResult kind) {
+    void most(String emoji, String title, String explanation, WakeUpResult kind) {
       final counts = <String, int>{};
       for (final r in game.rounds) {
         if (r.wakeUpResult == kind) counts.update(r.wakeUp!, (v) => v + 1, ifAbsent: () => 1);
@@ -23,11 +23,11 @@ class SenStats {
       if (counts.isEmpty) return;
       final top = counts.values.reduce((a, b) => a > b ? a : b);
       final who = counts.entries.where((e) => e.value == top).map((e) => names[e.key]!);
-      result.add(Award(emoji, title, '${_join(who)}${_times(top)}'));
+      result.add(Award(emoji, title, '${_join(who)}${_times(top)}', explanation));
     }
 
-    most('⏰', 'Early Bird', WakeUpResult.success);
-    most('😱', 'Rude Awakening', WakeUpResult.penalty);
+    most('⏰', 'Early Bird', 'Most successful "Wake up!" calls', WakeUpResult.success);
+    most('😱', 'Rude Awakening', 'Most "Wake up!" calls that backfired', WakeUpResult.penalty);
 
     // Nightmare: the most ravens scored in one round.
     var worst = 0;
@@ -42,7 +42,8 @@ class SenStats {
       }
     }
     if (worst >= nightmareThreshold) {
-      result.add(Award('🐦‍⬛', 'Nightmare', '${_join(worstIds.map((id) => names[id]!))} ($worst)'));
+      result.add(Award('🐦‍⬛', 'Nightmare', '${_join(worstIds.map((id) => names[id]!))} ($worst)',
+          'Most ravens in a single round'));
     }
 
     // Comeback: a winner who was alone in last place after round 2 or later.
@@ -61,7 +62,7 @@ class SenStats {
         }
       }
     }
-    if (comeback.isNotEmpty) result.add(Award('🚀', 'Comeback', _join(comeback)));
+    if (comeback.isNotEmpty) result.add(Award('🚀', 'Comeback', _join(comeback), 'Won after being last'));
 
     return result;
   }

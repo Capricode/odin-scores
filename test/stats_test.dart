@@ -54,11 +54,6 @@ void main() {
       expect(detail(OdinStats.awards(game({'A': [7, 1], 'B': [2, 2]})), 'Disaster Round'), 'A (7)');
     });
 
-    test('close call is a finisher on exactly 14', () {
-      final a = OdinStats.awards(game({'A': [7, 7], 'B': [1, 1, 1, 1]}));
-      expect(detail(a, 'Close Call'), 'A');
-    });
-
     test('comeback: winner alone in last place after round 2+', () {
       // After round 2: A=9, B=2 -> A alone last. A finishes lowest.
       final a = OdinStats.awards(game({

@@ -5,7 +5,10 @@ class Award {
   final String title;
   final String detail;
 
-  const Award(this.emoji, this.title, this.detail);
+  /// One short line on what the award is for.
+  final String explanation;
+
+  const Award(this.emoji, this.title, this.detail, this.explanation);
 }
 
 class PlayerStats {
