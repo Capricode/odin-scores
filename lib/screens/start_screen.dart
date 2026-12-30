@@ -246,15 +246,26 @@ class _StartScreenState extends State<StartScreen> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      icon: const Icon(Icons.bar_chart, color: Colors.white70),
-                      tooltip: 'Statistics',
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => StatsScreen(game: _game)),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.info_outline, color: Colors.white70),
+                        tooltip: 'About',
+                        onPressed: () => showAboutDialog(
+                          context: context,
+                          applicationName: 'Open Game Scores',
+                          applicationLegalese: '© 2026 Livemotion GmbH',
+                        ),
                       ),
-                    ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.bar_chart, color: Colors.white70),
+                        tooltip: 'Statistics',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => StatsScreen(game: _game)),
+                        ),
+                      ),
+                    ],
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),

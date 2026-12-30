@@ -3,9 +3,11 @@ import 'games/custom/custom_game_storage.dart';
 import 'games/games.dart';
 import 'screens/start_screen.dart';
 import 'utils/game_state_storage.dart';
+import 'utils/licenses.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerLicenses();
   await CustomGameStorage.load();
   final session = await GameStateStorage.load();
   runApp(OdinScoreKeeperApp(resumed: session == null ? null : resumeScreen(session)));
