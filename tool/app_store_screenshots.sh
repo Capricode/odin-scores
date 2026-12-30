@@ -2,11 +2,12 @@
 # Takes the App Store screenshots on iOS simulators (on a Mac):
 #   tool/app_store_screenshots.sh <out dir> [<simulator name>...]
 # Default simulators give the sizes App Store Connect asks for:
-# iPhone 6.9" (1320x2868) and iPad 13" (2064x2752).
+# iPhone 6.3" (1206x2622, the size App Store Connect asks for under
+# "iPhone with Dynamic Island") and iPad 13" (2064x2752).
 set -euo pipefail
 out=${1:?out dir}; shift
-devices=("${@:-iPhone 17 Pro Max}")
-(( $# )) || devices=("iPhone 17 Pro Max" "iPad Pro 13-inch (M5)")
+devices=("${@:-iPhone 17 Pro}")
+(( $# )) || devices=("iPhone 17 Pro" "iPad Pro 13-inch (M5)")
 cd "$(dirname "$0")/.."
 for name in "${devices[@]}"; do
   udid=$(xcrun simctl list devices available | grep -F "    $name (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')

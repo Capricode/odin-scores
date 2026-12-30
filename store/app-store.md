@@ -123,7 +123,7 @@ simulator with sample games). Upload in this order:
 | 6 | 07_odin_stats | Statistics: leaderboard, streaks, records |
 | 7 | 02_odin_score_entry | Entering a score |
 
-- iPhone 6.9" (1320 × 2868): `iPhone_17_Pro_Max/` (Apple scales these for smaller iPhones)
+- iPhone with Dynamic Island (1206 × 2622): `iPhone_17_Pro/`. App Store Connect asks for 6.1"/6.3" sizes there (1179 × 2556 or 1206 × 2622); 6.9" screenshots are rejected as "File dimensions are invalid"
 - iPad 13" (2064 × 2752): `iPad_Pro_13_inch_M5/` (required because the app runs on iPad)
 - `framed/`: the same screens with a caption above, as an alternative
 

@@ -3,7 +3,7 @@
     python3 tool/header_images.py <screenshots dir> <out dir> <font.ttf>
 
 <screenshots dir> holds the iPhone screenshots (store/screenshots/
-iPhone_17_Pro_Max). Needs Pillow; the font is SF Pro (SFNS.ttf from macOS,
+iPhone_17_Pro). Needs Pillow; the font is SF Pro (SFNS.ttf from macOS,
 a variable font) or any bold TTF. Writes:
   feature_graphic_1024x500.png  Google Play feature graphic
   social_1200x630.png           link preview (Open Graph / Twitter card)
