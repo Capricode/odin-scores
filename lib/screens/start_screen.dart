@@ -52,9 +52,8 @@ class _StartScreenState extends State<StartScreen> {
   }
 
   /// Recently used names that aren't in the game yet.
-  List<String> get _suggestedNames => _recentNames
-      .where((n) => !_players.any((p) => p.name.toLowerCase() == n.toLowerCase()))
-      .toList();
+  List<String> get _suggestedNames =>
+      _recentNames.where((n) => !_players.any((p) => p.name.toLowerCase() == n.toLowerCase())).toList();
 
   int? get _maxPlayers => _game.maxPlayers;
 
@@ -384,17 +383,14 @@ class _StartScreenState extends State<StartScreen> {
                   if (_suggestedNames.isNotEmpty) const SizedBox(height: 20),
                   // Players list
                   if (_players.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20),
-                      decoration: BoxDecoration(
-                        color: Colors.grey[900],
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                             child: Text(
                               'Players (${_players.length})',
                               style: const TextStyle(
@@ -411,6 +407,7 @@ class _StartScreenState extends State<StartScreen> {
                             itemBuilder: (context, index) {
                               final player = _players[index];
                               return ListTile(
+                                shape: const Border(bottom: BorderSide(color: Colors.white12)),
                                 leading: PlayerAvatar(players: _players, seat: index),
                                 title: Text(
                                   player.name,
@@ -458,24 +455,6 @@ class _StartScreenState extends State<StartScreen> {
                             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                           ),
                         ),
-                      ),
-                    ),
-                  if (_players.isNotEmpty && _game == GameType.odin)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.info_outline, color: Colors.white54, size: 16),
-                          SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Tip: during the game, long-press a player card to remove them',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white54, fontSize: 13),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   const SizedBox(height: 20),

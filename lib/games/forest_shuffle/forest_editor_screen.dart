@@ -163,9 +163,7 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
     if (label == null) return;
     setState(() {
       final index = baseIndex ??
-          (_entry.cards.isEmpty
-              ? 0
-              : _entry.cards.map((c) => c.baseIndex).reduce((a, b) => a > b ? a : b) + 1);
+          (_entry.cards.isEmpty ? 0 : _entry.cards.map((c) => c.baseIndex).reduce((a, b) => a > b ? a : b) + 1);
       _entry = _entry.copyWith(cards: [..._entry.cards, forestCard(label, index)]);
     });
   }
@@ -357,11 +355,11 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
   }
 
   Widget _buildCave() {
-    return Card(
-      color: Colors.grey[900],
-      margin: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      decoration: const BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: Colors.white12))),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
         child: Row(
           children: [
             const Expanded(
@@ -402,11 +400,10 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
     final attached = cards.where((c) => c != base).toList()
       ..sort((a, b) => order.indexOf(a.card.position).compareTo(order.indexOf(b.card.position)));
 
-    return Card(
-      color: Colors.grey[900],
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    return Container(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -478,7 +475,7 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
           _buildPhoto(),
           _buildMessages(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               [
                 if (score != null) '${score.total} points',
@@ -488,7 +485,7 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
             child: Text(
               score == null
                   ? 'Points are revealed when the game is finished.'
@@ -500,7 +497,7 @@ class _ForestEditorScreenState extends State<ForestEditorScreen> {
           _buildCave(),
           for (var i = 0; i < bases.length; i++) _buildTree(bases[i], i + 1),
           Padding(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: OutlinedButton.icon(
               onPressed: () => _addCard(),
               icon: const Icon(Icons.park),
@@ -564,10 +561,7 @@ class _CardPickerState extends State<_CardPicker> {
       // Grouped by display name: roe deer, squeaker and chamois have one
       // rules card per symbol but are the same card to the player.
       final name = cardName(card.glCardName);
-      byKey
-          .putIfAbsent('$name/${card.position.name}', () => _CardChoice(name, card.position, []))
-          .variants
-          .add(e);
+      byKey.putIfAbsent('$name/${card.position.name}', () => _CardChoice(name, card.position, [])).variants.add(e);
     }
     final list = byKey.values.toList()
       ..sort((a, b) {
@@ -590,9 +584,7 @@ class _CardPickerState extends State<_CardPicker> {
 
   Widget _buildCardStep() {
     final q = _query.trim().toLowerCase();
-    final choices = _choices(widget.trees)
-        .where((c) => q.isEmpty || c.name.toLowerCase().contains(q))
-        .toList();
+    final choices = _choices(widget.trees).where((c) => q.isEmpty || c.name.toLowerCase().contains(q)).toList();
     return Column(
       children: [
         Padding(
@@ -622,9 +614,7 @@ class _CardPickerState extends State<_CardPicker> {
                 subtitle: c.position == CardPosition.base
                     ? null
                     : Text(_positionName(c.position), style: const TextStyle(color: Colors.white60)),
-                trailing: c.variants.length > 1
-                    ? const Icon(Icons.chevron_right, color: Colors.white54)
-                    : null,
+                trailing: c.variants.length > 1 ? const Icon(Icons.chevron_right, color: Colors.white54) : null,
                 onTap: () => _pick(c),
               );
             },

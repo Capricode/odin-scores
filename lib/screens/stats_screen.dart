@@ -6,6 +6,7 @@ import '../games/games.dart';
 import '../stats/game_record.dart';
 import '../stats/stats_calculator.dart';
 import '../stats/stats_storage.dart';
+import '../widgets/game_ui.dart';
 
 class StatsScreen extends StatefulWidget {
   /// The game shown first; the screen can switch to the other games.
@@ -142,27 +143,7 @@ class _StatsScreenState extends State<StatsScreen> {
     await _reload();
   }
 
-  Widget _section(String title, List<Widget> children) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey[900],
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          ...children,
-        ],
-      ),
-    );
-  }
+  Widget _section(String title, List<Widget> children) => FlatSection(title: title, children: children);
 
   Widget _line(String left, String right, {Color? color}) {
     return Padding(
@@ -194,7 +175,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   padding: const EdgeInsets.only(top: 12, bottom: 24),
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       child: GamePickerButton(game: _game, onChanged: _switchGame),
                     ),
                     if (games.isEmpty)
@@ -277,8 +258,7 @@ class _StatsScreenState extends State<StatsScreen> {
             style: TextStyle(color: Colors.white70),
           )
         else
-          for (final n in nemeses)
-            _line(n.player, '${n.nemeses.join(' & ')} (${n.losses}× ahead)'),
+          for (final n in nemeses) _line(n.player, '${n.nemeses.join(' & ')} (${n.losses}× ahead)'),
       ]),
     ];
   }

@@ -306,6 +306,36 @@ class AwardChips extends StatelessWidget {
   }
 }
 
+/// A titled group of content without a box: a heading, the content and a
+/// thin line below, like the rows of the score sheet.
+class FlatSection extends StatelessWidget {
+  final String title;
+  final String? note;
+  final List<Widget> children;
+
+  const FlatSection({super.key, required this.title, this.note, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+          if (note != null) ...[
+            const SizedBox(height: 2),
+            Text(note!, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+          ],
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
 /// Asks before an action; true when confirmed. [destructive] actions get a
 /// red button, others [color].
 Future<bool?> confirmAction(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../game_type.dart';
+import '../../widgets/game_ui.dart';
 import 'custom_game_storage.dart';
 
 /// What [CustomGameEditor] did.
@@ -195,23 +196,8 @@ class _CustomGameEditorState extends State<CustomGameEditor> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
       );
 
-  Widget _section(String title, List<Widget> children, {String? note}) => Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.grey[900], borderRadius: BorderRadius.circular(12)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
-            if (note != null) ...[
-              const SizedBox(height: 2),
-              Text(note, style: const TextStyle(color: Colors.white54, fontSize: 13)),
-            ],
-            const SizedBox(height: 10),
-            ...children,
-          ],
-        ),
-      );
+  Widget _section(String title, List<Widget> children, {String? note}) =>
+      FlatSection(title: title, note: note, children: children);
 
   Widget _choice<T>(T value, T selected, String label, ValueChanged<T> onSelected, {String? detail}) {
     final on = value == selected;
@@ -230,7 +216,8 @@ class _CustomGameEditorState extends State<CustomGameEditor> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
-                Icon(on ? Icons.radio_button_checked : Icons.radio_button_off, color: on ? Colors.white : Colors.white54, size: 20),
+                Icon(on ? Icons.radio_button_checked : Icons.radio_button_off,
+                    color: on ? Colors.white : Colors.white54, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -308,7 +295,8 @@ class _CustomGameEditorState extends State<CustomGameEditor> {
                   decoration: BoxDecoration(
                     color: c,
                     shape: BoxShape.circle,
-                    border: Border.all(color: c.toARGB32() == _color.toARGB32() ? Colors.white : Colors.transparent, width: 3),
+                    border: Border.all(
+                        color: c.toARGB32() == _color.toARGB32() ? Colors.white : Colors.transparent, width: 3),
                   ),
                 ),
               ),
@@ -446,8 +434,7 @@ class _CustomGameEditorState extends State<CustomGameEditor> {
       appBar: AppBar(
         title: Text(_isNew ? 'New game' : 'Edit ${_original!.name}', style: const TextStyle(color: Colors.white)),
         actions: [
-          if (!_isNew)
-            IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline), tooltip: 'Delete game'),
+          if (!_isNew) IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline), tooltip: 'Delete game'),
         ],
       ),
       body: Center(
